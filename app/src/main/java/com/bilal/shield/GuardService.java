@@ -111,11 +111,22 @@ public class GuardService extends AccessibilityService {
     private int violationCount = 0;
     private long lastViolationTime = 0;
 
+    // ينشئ مشغل الصوت بالاسم؛ إذا الملف غير موجود يرجع null ولا ينهار البناء
+    private MediaPlayer createReminderPlayer() {
+        try {
+            int resId = getResources().getIdentifier("sheikh_reminder", "raw", getPackageName());
+            if (resId != 0) return MediaPlayer.create(this, resId);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return null;
+    }
+
     @Override
     protected void onServiceConnected() {
         super.onServiceConnected();
         ensurePrepared();
-        sheikhPlayer = MediaPlayer.create(this, R.raw.sheikh_reminder); 
+        sheikhPlayer = createReminderPlayer();
         
         AccessibilityServiceInfo info = getServiceInfo();
         if (info == null) info = new AccessibilityServiceInfo();
@@ -327,12 +338,9 @@ public class GuardService extends AccessibilityService {
         long dynamicLockTime = BASE_LOCK_TIME * Math.max(1, violationCount);
 
         try {
-            if (sheikhPlayer != null) {
-                sheikhPlayer.reset();
-                sheikhPlayer = MediaPlayer.create(this, R.raw.sheikh_reminder);
-                sheikhPlayer.setAudioStreamType(AudioManager.STREAM_MUSIC);
-                sheikhPlayer.start();
-            }
+            if (sheikhPlayer != null) sheikhPlayer.release();
+            sheikhPlayer = createReminderPlayer();
+            if (sheikhPlayer != null) sheikhPlayer.start();
         } catch (Exception e) { e.printStackTrace(); }
 
         locked = true;
